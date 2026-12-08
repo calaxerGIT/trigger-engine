@@ -1,0 +1,9 @@
+# runtime state - never commit
+*.db
+*.db-wal
+*.db-shm
+.gui_token
+*.jsonl
+__pycache__/
+*.pyc
+.env

@@ -1,0 +1,90 @@
+[settings]
+db = "/tmp/trigger_test.db"
+batch_window = 3
+per_host_min_gap = 0.05
+workers = 4
+webhook_port = 8766
+webhook_secret = "s3cret"
+
+[cache]
+db = "/tmp/trigger_cache.db"
+memory_mb = 8
+max_trust = 60
+share_window = 2
+backoff_base = 1
+backoff_max = 30
+
+[[source]]
+name = "gpu_price"
+label = "GPU price"
+url = "http://127.0.0.1:8765/price"
+type = "html"
+regex = "class='price'>\\$([\\d.,]+)<"
+min_interval = 1
+max_interval = 4
+rules = [{ op = "drop_pct", value = 10 }]
+
+[[source]]
+name = "outages"
+url = "http://127.0.0.1:8765/feed"
+type = "rss"
+min_interval = 0.5
+max_interval = 4
+rules = [{ op = "keyword_any", value = ["outage"] }, { op = "keyword_none", value = ["sponsored"] }]
+
+[[source]]
+name = "status_api"
+url = "http://127.0.0.1:8765/api"
+type = "json"
+path = "status.level"
+min_interval = 0.5
+max_interval = 2
+
+[[source]]
+name = "status_mirror"
+url = "http://127.0.0.1:8765/mirror"
+type = "json"
+path = "status.level"
+min_interval = 2
+max_interval = 4
+
+[[source]]
+name = "flaky_api"
+url = "http://127.0.0.1:8765/flaky"
+type = "json"
+path = "ok"
+min_interval = 0.5
+max_interval = 2
+
+# three triggers on one slow URL: should cost one request per share window
+[[source]]
+name = "temp_a"
+url = "http://127.0.0.1:8765/slow"
+type = "json"
+path = "temp"
+min_interval = 0.5
+max_interval = 1
+[[source]]
+name = "temp_b"
+url = "http://127.0.0.1:8765/slow"
+type = "json"
+path = "temp"
+min_interval = 0.5
+max_interval = 1
+[[source]]
+name = "temp_c"
+url = "http://127.0.0.1:8765/slow"
+type = "json"
+path = "temp"
+min_interval = 0.5
+max_interval = 1
+
+[[source]]
+name = "github"
+type = "push"
+
+[ai]
+enabled = false
+
+[[actions]]
+type = "print"

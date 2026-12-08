@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#191919">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Triggers">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<title>Trigger Engine · Live Test Bench</title>
+<style>
+:root {
+  --bg: #f4f4f2; --panel: #ffffff; --panel-2: #f7f7f5; --line: #e3e3df;
+  --text: #191919; --text-2: #666666; --text-3: #8a8a86;
+  --accent: #1f6feb; --accent-ink: #ffffff;
+  --series-1: #257de0; --series-2: #f47230;
+  --good: #1a7f37; --warn: #9a6700; --bad: #cf222e;
+  --good-bg: #e6f4ea; --warn-bg: #fff4d6; --bad-bg: #fde7e9;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --radius: 10px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #111213; --panel: #191919; --panel-2: #1f2021; --line: #2c2d2f;
+    --text: #efefef; --text-2: #9c9c9c; --text-3: #75767a;
+    --accent: #4c8dff; --accent-ink: #0b0b0b;
+    --series-1: #338ced; --series-2: #e76624;
+    --good: #3fb950; --warn: #d29922; --bad: #f85149;
+    --good-bg: #12261a; --warn-bg: #2b2111; --bad-bg: #2d1416;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 var(--sans); }
+header { position: sticky; top: 0; z-index: 5; display: flex; gap: 12px; align-items: center; flex-wrap: wrap;
+  padding: 10px 18px; background: var(--panel); border-bottom: 1px solid var(--line); }
+header h1 { font-size: 15px; margin: 0 8px 0 0; font-weight: 650; letter-spacing: .2px; }
+.pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+.pill.on { background: var(--good-bg); color: var(--good); }
+.pill.off { background: var(--panel-2); color: var(--text-2); }
+.pill .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.spacer { flex: 1; }
+button, .btn { font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--line);
+  background: var(--panel); color: var(--text); cursor: pointer; white-space: nowrap; }
+button:hover { border-color: var(--text-3); }
+button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+button.danger { color: var(--bad); }
+button.sm { padding: 3px 8px; font-size: 12px; }
+button:disabled { opacity: .5; cursor: default; }
+main { padding: 16px 18px 40px; display: grid; gap: 16px; max-width: 1500px; margin: 0 auto; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; min-width: 0; }
+.panel h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .6px; color: var(--text-2); margin: 0 0 10px; font-weight: 650;
+  display: flex; align-items: center; gap: 8px; }
+.panel h2 .right { margin-left: auto; text-transform: none; letter-spacing: 0; font-weight: 400; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+.kpi { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 14px; }
+.kpi .v { font-size: 24px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.kpi .l { font-size: 12px; color: var(--text-2); }
+.kpi .s { font-size: 11px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+.grid2 { display: grid; grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 1000px) { .grid2 { grid-template-columns: 1fr; } }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th { text-align: left; font-weight: 600; color: var(--text-2); font-size: 12px; padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+td { padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+tr:last-child td { border-bottom: none; }
+.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mono { font-family: var(--mono); font-size: 12px; }
+.muted { color: var(--text-2); }
+.faint { color: var(--text-3); }
+.trunc { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tag { display: inline-block; padding: 1px 7px; border-radius: 6px; font-size: 11px; font-weight: 600; background: var(--panel-2); color: var(--text-2); border: 1px solid var(--line); white-space: nowrap; }
+.tag.good { background: var(--good-bg); color: var(--good); border-color: transparent; }
+.tag.warn { background: var(--warn-bg); color: var(--warn); border-color: transparent; }
+.tag.bad { background: var(--bad-bg); color: var(--bad); border-color: transparent; }
+.row-actions { display: flex; gap: 4px; flex-wrap: wrap; }
+.table-wrap { overflow-x: auto; }
+/* settings */
+.setting { display: grid; grid-template-columns: 1fr 84px; gap: 4px 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.setting:last-child { border-bottom: none; }
+.setting label { font-weight: 600; font-size: 13px; }
+.setting .help { grid-column: 1 / -1; font-size: 12px; color: var(--text-2); margin-top: -2px; }
+.setting input[type=range] { grid-column: 1 / -1; width: 100%; accent-color: var(--accent); }
+input, select, textarea { font: inherit; font-size: 13px; color: var(--text); background: var(--panel-2); border: 1px solid var(--line);
+  border-radius: 7px; padding: 6px 8px; width: 100%; }
+input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+textarea { font-family: var(--mono); font-size: 12px; min-height: 70px; resize: vertical; }
+/* form */
+.form { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px 12px; }
+.form .full { grid-column: 1 / -1; }
+.form label { display: block; font-size: 12px; color: var(--text-2); margin-bottom: 3px; font-weight: 600; }
+.form .hint { font-size: 11px; color: var(--text-3); margin-top: 2px; }
+.check { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.check input { width: auto; }
+.rules { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.rule-chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 4px 3px 9px; border-radius: 999px; background: var(--panel-2); border: 1px solid var(--line); font-size: 12px; }
+.rule-chip button { border: none; background: none; padding: 0 5px; color: var(--text-2); }
+.rule-add { display: grid; grid-template-columns: 150px 1fr auto; gap: 6px; }
+.actions-bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+/* test result */
+.result { margin-top: 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); padding: 10px 12px; display: none; }
+.result.show { display: block; }
+.result pre { margin: 6px 0 0; max-height: 180px; overflow: auto; white-space: pre-wrap; word-break: break-all; font: 12px var(--mono); color: var(--text-2); }
+.kv { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 4px 14px; font-size: 12px; }
+.kv b { display: block; font-size: 11px; color: var(--text-3); font-weight: 600; }
+/* chart */
+.legend { display: flex; gap: 14px; font-size: 12px; color: var(--text-2); }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+#chart { width: 100%; height: 170px; display: block; }
+#chart .grid { stroke: var(--line); stroke-width: 1; }
+#chart .axis { fill: var(--text-3); font-size: 10px; font-family: var(--sans); }
+.chart-wrap { position: relative; }
+.tip { position: absolute; pointer-events: none; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 6px 9px;
+  font-size: 12px; box-shadow: 0 4px 14px rgba(0,0,0,.15); display: none; white-space: nowrap; z-index: 3; }
+.tip .sw { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 5px; }
+/* log */
+.tabs { display: flex; gap: 4px; }
+.tabs button { padding: 3px 10px; font-size: 12px; border-radius: 999px; }
+.tabs button.active { background: var(--text); color: var(--panel); border-color: var(--text); }
+#log { max-height: 360px; overflow: auto; font-size: 12px; }
+#log .ev { display: grid; grid-template-columns: 70px 92px minmax(0, 1fr); gap: 8px; padding: 4px 2px; border-bottom: 1px solid var(--line); align-items: baseline; }
+#log .ev .t { color: var(--text-3); font-variant-numeric: tabular-nums; font-family: var(--mono); font-size: 11px; }
+#log .fire { background: var(--good-bg); }
+#log .err { background: var(--bad-bg); }
+details > summary { cursor: pointer; list-style: none; }
+details > summary::-webkit-details-marker { display: none; }
+.toast { position: fixed; right: 18px; bottom: 18px; max-width: 420px; background: var(--text); color: var(--panel); padding: 10px 14px;
+  border-radius: 9px; font-size: 13px; opacity: 0; transform: translateY(8px); transition: .2s; z-index: 20; }
+.toast.show { opacity: 1; transform: none; }
+.toast.bad { background: var(--bad); color: #fff; }
+.modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: none; align-items: center; justify-content: center; z-index: 30; padding: 20px; }
+.modal-bg.show { display: flex; }
+.modal { background: var(--panel); border-radius: 12px; border: 1px solid var(--line); padding: 16px; width: min(760px, 100%); max-height: 90vh; overflow: auto; }
+.modal textarea { min-height: 340px; }
+.empty { padding: 18px; text-align: center; color: var(--text-2); }
+.bar { height: 6px; background: var(--panel-2); border-radius: 99px; overflow: hidden; border: 1px solid var(--line); }
+.bar > div { height: 100%; background: var(--series-1); }
+.hdr-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* ---------- phone layout ---------- */
+@media (max-width: 700px) {
+  header { position: static; padding: calc(8px + env(safe-area-inset-top)) 12px 8px; gap: 8px; }
+  header h1 { font-size: 14px; }
+  .spacer.hdr { display: none; }
+  .hdr-actions { width: 100%; flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 2px; scrollbar-width: none; }
+  .hdr-actions::-webkit-scrollbar { display: none; }
+  main { padding: 12px 10px calc(40px + env(safe-area-inset-bottom)); gap: 12px; }
+  .panel { padding: 12px; }
+  .kpis { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .kpi { padding: 8px 10px; }
+  .kpi .v { font-size: 20px; }
+  #chart { height: 140px; }
+  .panel h2 { flex-wrap: wrap; }
+  .panel h2 .right { margin-left: 0; width: 100%; }
+  .legend { flex-wrap: wrap; gap: 4px 12px; }
+  /* sources table -> cards */
+  #srcTable thead { display: none; }
+  #srcTable, #srcTable tbody, #srcTable tr, #srcTable td { display: block; width: 100%; }
+  #srcTable tr { border: 1px solid var(--line); border-radius: 9px; padding: 8px 10px; margin-bottom: 8px; }
+  #srcTable td { border: none; padding: 3px 0; display: flex; justify-content: space-between; gap: 10px; text-align: right; }
+  #srcTable td::before { content: attr(data-label); color: var(--text-3); font-size: 12px; text-align: left; flex: none; }
+  #srcTable td.first, #srcTable td.acts { display: block; text-align: left; }
+  #srcTable td.first::before, #srcTable td.acts::before { content: none; }
+  #srcTable td.acts { padding-top: 8px; }
+  #srcTable td.acts .row-actions button { flex: 1; }
+  #srcTable .trunc { max-width: 60vw; }
+  #srcTable td.empty { display: block; text-align: center; }
+  /* touch-friendly controls; 16px inputs stop iOS from zooming on focus */
+  button, .btn { min-height: 38px; padding: 7px 12px; }
+  button.sm { min-height: 34px; padding: 5px 10px; }
+  input, select, textarea { font-size: 16px; padding: 8px 10px; }
+  .setting input[type=range] { height: 28px; }
+  .form { grid-template-columns: 1fr 1fr; }
+  .form > div:has(> #f_url), .form > div:has(> #f_regex), .form > div:has(> #f_headers) { grid-column: 1 / -1; }
+  .rule-add { grid-template-columns: 1fr; }
+  #log { max-height: 50vh; }
+  #log .ev { grid-template-columns: 54px 1fr; }
+  #log .ev > span:nth-child(2) { order: 0; }
+  #log .ev > span:nth-child(3) { grid-column: 1 / -1; }
+  .kv { grid-template-columns: 1fr 1fr; }
+  .tip { font-size: 11px; }
+  .modal-bg { padding: 10px; align-items: flex-end; }
+  .modal textarea { min-height: 45vh; }
+  .toast { left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); max-width: none; }
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Trigger Engine · Live Test Bench</h1>
+  <span id="status" class="pill off"><span class="dot"></span><span>Stopped</span></span>
+  <span id="uptime" class="faint mono"></span>
+  <span class="spacer hdr"></span>
+  <span class="hdr-actions">
+  <button id="btnStart" class="primary">Start</button>
+  <button id="btnStop">Stop</button>
+  <button id="btnReset" title="Zero all counters and the chart">Reset stats</button>
+  <button id="btnClear" title="Wipe the memory + disk cache">Clear cache…</button>
+  <button id="btnExport">Export config</button>
+  <button id="btnImport">Import config</button>
+  </span>
+</header>
+
+<main>
+  <section class="kpis" id="kpis"></section>
+
+  <section class="panel">
+    <h2>Requests per second <span class="right legend">
+      <span><i style="background:var(--series-1)"></i>Answered from cache</span>
+      <span><i style="background:var(--series-2)"></i>Sent to network</span></span></h2>
+    <div class="chart-wrap"><svg id="chart" role="img" aria-label="Requests per second, cache versus network, last 2 minutes"></svg><div class="tip" id="tip"></div></div>
+  </section>
+
+  <div class="grid2">
+    <div style="display:grid; gap:16px; min-width:0">
+      <section class="panel">
+        <h2>Sources <span class="right"><button class="sm" id="btnNew">+ New source</button></span></h2>
+        <div class="table-wrap"><table id="srcTable">
+          <thead><tr><th>Source</th><th>Last result</th><th>Value</th><th class="num">Poll every</th><th class="num">Learned change gap</th><th class="num">Next</th><th></th></tr></thead>
+          <tbody></tbody>
+        </table></div>
+      </section>
+
+      <section class="panel" id="editor">
+        <h2><span id="edTitle">New source</span> <span class="right faint" id="edNote">Test it first, then Save. Saving while running starts polling right away.</span></h2>
+        <div class="form">
+          <div><label>Name</label><input id="f_name" placeholder="gpu_price"></div>
+          <div><label>Type</label>
+            <select id="f_type"><option value="html">html (regex)</option><option value="json">json</option><option value="rss">rss / atom</option><option value="push">push (webhook)</option></select></div>
+          <div class="full"><label>URL</label><input id="f_url" placeholder="https://example.com/product/123"></div>
+          <div class="full t-html"><label>Regex (one capture group)</label><input id="f_regex" class="mono" placeholder='class="price">\$([\d.,]+)<'>
+            <div class="hint">Leave empty to watch the whole page's text (timestamps/tokens are stripped).</div></div>
+          <div class="t-json"><label>JSON path (single value)</label><input id="f_path" class="mono" placeholder="data.price"></div>
+          <div class="t-json"><label>Items path (list)</label><input id="f_items_path" class="mono" placeholder="data.items"></div>
+          <div class="t-json t-push"><label>ID field</label><input id="f_id_field" class="mono" placeholder="id"></div>
+          <div class="t-json t-push"><label>Title field</label><input id="f_title_field" class="mono" placeholder="title"></div>
+          <div><label>Label</label><input id="f_label" placeholder="shown in alerts"></div>
+          <div class="t-poll"><label>Min interval (s)</label><input id="f_min_interval" type="number" min="0.5" step="0.5" value="60"></div>
+          <div class="t-poll"><label>Max interval (s)</label><input id="f_max_interval" type="number" min="0.5" step="1" value="3600"></div>
+          <div class="t-poll"><label>Poll fraction</label><input id="f_poll_fraction" type="number" min="0.05" max="1" step="0.05" value="0.25" placeholder="0.25">
+            <div class="hint">0.25 = about 4 polls per expected change</div></div>
+          <div class="t-poll"><label>Share window (s)</label><input id="f_share_window" type="number" min="0" step="1" placeholder="global">
+            <div class="hint">Blank = use the global setting</div></div>
+          <div class="full t-poll"><label>Request headers (JSON)</label><textarea id="f_headers" placeholder='{"Accept": "application/json"}' style="min-height:44px"></textarea></div>
+          <div class="full"><label>Rules (all must pass)</label>
+            <div class="rules" id="rules"></div>
+            <div class="rule-add">
+              <select id="r_op">
+                <option value="drop_pct">drop % ≥</option><option value="rise_pct">rise % ≥</option>
+                <option value="below">value below</option><option value="above">value above</option>
+                <option value="keyword_any">contains any of</option><option value="keyword_none">contains none of</option>
+                <option value="regex">matches regex</option>
+              </select>
+              <input id="r_val" placeholder="10   or   outage, fiber cut">
+              <button class="sm" id="r_add">Add rule</button>
+            </div></div>
+          <div class="full actions-bar">
+            <label class="check t-poll"><input type="checkbox" id="f_skip_existing" checked> First poll only records a baseline</label>
+            <label class="check"><input type="checkbox" id="f_reset"> Reset this source's saved state on save</label>
+          </div>
+          <div class="full actions-bar">
+            <button id="btnTest" class="t-poll">Test fetch</button>
+            <label class="check t-poll"><input type="checkbox" id="f_bypass"> Bypass cache freshness</label>
+            <span class="spacer"></span>
+            <button id="btnCancel">Clear form</button>
+            <button id="btnSave" class="primary">Save source</button>
+          </div>
+        </div>
+        <div class="result" id="testResult"></div>
+      </section>
+
+      <section class="panel">
+        <h2>Live log <span class="right tabs" id="logTabs">
+          <button data-f="all" class="active">All</button><button data-f="poll">Polls</button><button data-f="net">Network only</button>
+          <button data-f="fire">Alerts</button><button data-f="err">Errors</button></span></h2>
+        <div id="log"></div>
+      </section>
+    </div>
+
+    <div style="display:grid; gap:16px; min-width:0">
+      <section class="panel">
+        <h2>Variables <span class="right faint">applied live</span></h2>
+        <div id="settings"></div>
+      </section>
+      <section class="panel">
+        <h2>Memory cache</h2>
+        <div id="l1info" class="muted" style="font-size:12px"></div>
+      </section>
+      <section class="panel">
+        <h2>AI step <span class="right faint">optional</span></h2>
+        <div class="form" style="grid-template-columns:1fr">
+          <label class="check"><input type="checkbox" id="ai_enabled"> Enabled</label>
+          <div><label>API key <span id="ai_key_state" class="faint"></span></label><input id="ai_key" type="password" placeholder="kept in memory only, never exported"></div>
+          <div><label>Filter criteria (small model)</label><textarea id="ai_filter" placeholder="Is this item important or actionable?" style="min-height:50px"></textarea></div>
+          <label class="check"><input type="checkbox" id="ai_summarize"> Summarize each batch (big model)</label>
+          <div><button id="ai_save" class="sm">Apply AI settings</button></div>
+        </div>
+      </section>
+      <section class="panel">
+        <details id="cacheDetails">
+          <summary><h2 style="margin:0">Cache inspector <span class="right faint">click to open</span></h2></summary>
+          <div class="table-wrap" style="margin-top:10px"><table id="cacheTable"><thead><tr>
+            <th>URL</th><th>Status</th><th class="num">Fresh for</th><th class="num">Size</th><th>Validators</th><th>Errors</th></tr></thead><tbody></tbody></table></div>
+        </details>
+      </section>
+    </div>
+  </div>
+</main>
+
+<div class="modal-bg" id="modal"><div class="modal">
+  <h2 id="modalTitle" style="margin:0 0 10px; font-size:15px"></h2>
+  <textarea id="modalText"></textarea>
+  <div class="actions-bar" style="margin-top:10px"><span class="spacer"></span>
+    <button id="modalCancel">Close</button><button id="modalOk" class="primary">OK</button></div>
+</div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmtS = s => s == null ? "–" : s < 1 ? `${(s*1000).toFixed(0)}ms` : s < 90 ? `${s.toFixed(s < 10 ? 1 : 0)}s` : s < 5400 ? `${(s/60).toFixed(1)}m` : `${(s/3600).toFixed(1)}h`;
+const fmtB = b => b == null ? "–" : b < 1024 ? `${b} B` : b < 1048576 ? `${(b/1024).toFixed(1)} KB` : `${(b/1048576).toFixed(2)} MB`;
+const fmtN = n => (n ?? 0).toLocaleString();
+const clock = ts => new Date(ts * 1000).toLocaleTimeString([], {hour12: false});
+
+let S = null, since = 0, logFilter = "all", editingName = null, rules = [], settingsBuilt = false, aiLoaded = false;
+
+async function api(path, body) {
+  const r = await fetch(path, body === undefined ? {} : {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+  const ct = r.headers.get("content-type") || "";
+  const data = ct.includes("json") ? await r.json() : await r.text();
+  if (!r.ok) throw new Error(data.error || r.statusText);
+  return data;
+}
+function toast(msg, bad) {
+  const t = $("#toast"); t.textContent = msg; t.className = "toast show" + (bad ? " bad" : "");
+  clearTimeout(t._h); t._h = setTimeout(() => t.className = "toast", bad ? 5000 : 2200);
+}
+async function act(fn, ok) { try { const r = await fn(); if (ok) toast(ok); await refresh(); return r; } catch (e) { toast(e.message, true); } }
+
+// ---------------- polling the backend ----------------
+async function refresh() {
+  try {
+    const open = $("#cacheDetails").open;
+    S = await api(`/api/state?since=${since}&cache=${open ? 1 : 0}`);
+  } catch (e) {
+    if (/not signed in/.test(e.message)) return location.reload();
+    $("#status").className = "pill off"; $("#status").lastElementChild.textContent = "Disconnected"; return; }
+  renderHeader(); renderKpis(); renderChart(); renderSources(); renderSettings(); renderAI(); renderLog(S.log); renderL1();
+  if (S.cache) renderCache();
+}
+setInterval(() => { if (document.visibilityState === "visible") refresh(); }, 1000);
+document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && refresh());
+
+function renderHeader() {
+  const st = $("#status");
+  st.className = "pill " + (S.running ? "on" : "off");
+  st.lastElementChild.textContent = S.running ? "Running" : "Stopped";
+  $("#uptime").textContent = S.running ? "up " + fmtS(S.uptime) : "";
+  $("#btnStart").disabled = S.running; $("#btnStop").disabled = !S.running;
+}
+
+function renderKpis() {
+  const f = S.fetch, e = S.engine;
+  const local = (f.l1_fresh_hits||0) + (f.l2_fresh_hits||0) + (f.singleflight_shared||0) + (f.backoff_skips||0);
+  const saved = (f.bytes_saved||0) + (f.bytes_saved_compression||0);
+  const k = [
+    ["Network avoided", S.avoided_pct == null ? "–" : S.avoided_pct.toFixed(0) + "%", `${fmtN(local)} of ${fmtN(f.requests)} fetches`],
+    ["Network requests", fmtN(f.network_requests), `${fmtN(f.conn_reused)} reused connections`],
+    ["304 not modified", fmtN(f.revalidated_304), `${fmtN(f.full_200_same)} × 200 same body`],
+    ["New content", fmtN(f.full_200_new), `${fmtN(e.changed)} real changes`],
+    ["Downloaded", fmtB(f.bytes_down || 0), `${fmtB(saved)} saved`],
+    ["Alerts fired", fmtN(e.fired), `${fmtN(e.rule_drop)} dropped by rules`],
+    ["Errors", fmtN(f.errors), `${fmtN(f.retry_after_honoured)} Retry-After · ${fmtN(f.stale_served)} stale served`],
+  ];
+  $("#kpis").innerHTML = k.map(([l, v, s]) => `<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s}</div></div>`).join("");
+}
+
+// ---------------- chart: stacked bars, cache bottom / network top ----------------
+function renderChart() {
+  const svg = $("#chart"), W = svg.clientWidth || 800, H = 170, pl = 30, pr = 6, pt = 8, pb = 20;
+  const N = W < 600 ? 60 : 120, pts = S.series.slice(-N);
+  const pad = Array(Math.max(0, N - pts.length)).fill(null).concat(pts);
+  const max = Math.max(4, ...pts.map(p => p.cache + p.network));
+  const step = niceStep(max), top = Math.ceil(max / step) * step;
+  const iw = W - pl - pr, ih = H - pt - pb, bw = iw / N, gap = Math.min(2, bw * 0.25);
+  const y = v => pt + ih - (v / top) * ih;
+  let g = "";
+  for (let v = 0; v <= top; v += step) g += `<line class="grid" x1="${pl}" x2="${W-pr}" y1="${y(v)}" y2="${y(v)}"/><text class="axis" x="${pl-5}" y="${y(v)+3}" text-anchor="end">${v}</text>`;
+  (N === 60 ? [60, 30, 0] : [120, 90, 60, 30, 0]).forEach(s => { const x = pl + iw - (s / N) * iw; g += `<text class="axis" x="${x}" y="${H-5}" text-anchor="${s===0?'end':'middle'}">${s ? '-' + s + 's' : 'now'}</text>`; });
+  let bars = "";
+  pad.forEach((p, i) => {
+    if (!p) return;
+    const x = pl + i * bw + gap / 2, w = Math.max(1, bw - gap);
+    const yc = y(p.cache), yn = y(p.cache + p.network), base = y(0);
+    if (p.cache) bars += `<rect x="${x}" y="${yc}" width="${w}" height="${base - yc}" fill="var(--series-1)" rx="${Math.min(2, w/3)}"/>`;
+    if (p.network) bars += `<rect x="${x}" y="${yn}" width="${w}" height="${Math.max(0, yc - yn - (p.cache ? 1.5 : 0))}" fill="var(--series-2)" rx="${Math.min(2, w/3)}"/>`;
+  });
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.innerHTML = g + bars;
+  svg.onpointerdown = svg.onpointermove = ev => {
+    const r = svg.getBoundingClientRect(), i = Math.floor((ev.clientX - r.left - pl) / bw), p = pad[i], tip = $("#tip");
+    if (!p) { tip.style.display = "none"; return; }
+    tip.innerHTML = `<b>${clock(p.t)}</b><br><span class="sw" style="background:var(--series-1)"></span>Cache: ${p.cache}<br>
+      <span class="sw" style="background:var(--series-2)"></span>Network: ${p.network} <span class="faint">(${p.r304} × 304, ${fmtB(p.bytes)})</span>`;
+    tip.style.display = "block";
+    tip.style.left = Math.min(r.width - tip.offsetWidth - 4, Math.max(0, ev.clientX - r.left + 12)) + "px";
+    tip.style.top = "6px";
+  };
+  svg.onpointerleave = () => $("#tip").style.display = "none";
+}
+function niceStep(max) { const raw = max / 4, p = 10 ** Math.floor(Math.log10(raw)); return [1, 2, 5, 10].map(m => m * p).find(s => s >= raw); }
+
+// ---------------- sources ----------------
+const viaTag = v => {
+  if (!v) return `<span class="tag">–</span>`;
+  const cls = /fresh|singleflight|304|same/.test(v) ? "good" : v === "200-new" ? "warn" : /error|backoff/.test(v) ? "bad" : "";
+  return `<span class="tag ${cls}">${esc(v)}</span>`;
+};
+function renderSources() {
+  const tb = $("#srcTable tbody");
+  if (!S.sources.length) { tb.innerHTML = `<tr><td colspan="7" class="empty">No sources yet. Add one below. Test it first to check the regex or JSON path against the live page.</td></tr>`; return; }
+  tb.innerHTML = S.sources.map(s => {
+    const src = s.src, L = s.last || {}, push = src.type === "push";
+    return `<tr>
+      <td class="first"><b>${esc(src.name)}</b> <span class="tag">${esc(src.type)}</span><div class="faint trunc mono" title="${esc(src.url||'')}">${esc(src.url || "POST /hook/" + src.name)}</div></td>
+      <td data-label="Last result"><span>${push ? '<span class="faint">push</span>' : viaTag(L.via)} ${L.status ? `<span class="faint mono">${L.status}</span>` : ""}
+        ${L.ms != null ? `<div class="faint mono">${L.ms}ms${L.bytes ? " · " + fmtB(L.bytes) : ""}</div>` : ""}
+        ${L.error ? `<div class="tag bad" title="${esc(L.error)}">${esc(String(L.error).slice(0, 40))}</div>` : ""}</span></td>
+      <td data-label="Value"><span><div class="trunc mono" title="${esc(s.value)}">${esc(s.value) || '<span class="faint">' + (s.baseline ? "(items)" : "no baseline yet") + '</span>'}</div>
+        ${L.changed ? '<span class="tag warn">changed</span>' : ""}</span></td>
+      <td class="num" data-label="Poll every"><span>${push ? "–" : fmtS(s.interval)}<div class="faint">${push ? "" : fmtS(src.min_interval) + "–" + fmtS(src.max_interval)}</div></span></td>
+      <td class="num" data-label="Learned change gap">${push ? "–" : s.ewma_gap ? fmtS(s.ewma_gap) : '<span class="faint">learning</span>'}</td>
+      <td class="num" data-label="Next poll">${push ? "–" : s.next_in == null ? "–" : s.next_in <= 0 ? "due" : fmtS(s.next_in)}</td>
+      <td class="acts"><div class="row-actions">
+        ${push ? `<button class="sm" onclick="sendPush('${esc(src.name)}')">Send test</button>` : `<button class="sm" onclick="pollNow('${esc(src.name)}')">Poll now</button>`}
+        <button class="sm" onclick="editSource('${esc(src.name)}')">Edit</button>
+        <button class="sm danger" onclick="removeSource('${esc(src.name)}')">✕</button></div></td></tr>`;
+  }).join("");
+}
+window.pollNow = name => act(() => api("/api/poll", {name}), `Polled ${name}`);
+window.removeSource = name => confirmBox(`Remove source "${name}"?`) && act(() => api("/api/source/remove", {name}), "Removed");
+window.sendPush = name => openModal(`Send a test webhook to "${name}"`, '{"id": "test-1", "title": "Test event"}', async txt => {
+  const r = await api("/api/push", {name, body: txt}); toast(r.new ? "Accepted: new item" : "Accepted: duplicate id, ignored"); refresh(); });
+function confirmBox(m) { return window.confirm(m); }
+
+// ---------------- editor ----------------
+const F = ["name","type","url","regex","path","items_path","id_field","title_field","label","min_interval","max_interval","poll_fraction","share_window"];
+function typeVisibility() {
+  const t = $("#f_type").value;
+  document.querySelectorAll(".t-html,.t-json,.t-push,.t-poll").forEach(el => el.style.display = "none");
+  document.querySelectorAll(t === "push" ? ".t-push" : `.t-${t},.t-poll`).forEach(el => el.style.display = "");
+  if (t === "rss") document.querySelectorAll(".t-poll").forEach(el => el.style.display = "");
+  $("#f_url").parentElement.style.display = t === "push" ? "none" : "";
+}
+$("#f_type").onchange = typeVisibility;
+function renderRules() {
+  $("#rules").innerHTML = rules.length ? rules.map((r, i) => `<span class="rule-chip"><span class="mono">${esc(r.op)}</span> ${esc(Array.isArray(r.value) ? r.value.join(", ") : r.value)}<button onclick="rules.splice(${i},1);renderRules()" title="remove">✕</button></span>`).join("")
+    : '<span class="faint" style="font-size:12px">No rules: every real change fires.</span>';
+}
+$("#r_add").onclick = () => {
+  const op = $("#r_op").value, raw = $("#r_val").value.trim();
+  if (!raw) return toast("Enter a value for the rule", true);
+  let value = raw;
+  if (["drop_pct","rise_pct","below","above"].includes(op)) { value = parseFloat(raw); if (isNaN(value)) return toast("That rule needs a number", true); }
+  if (["keyword_any","keyword_none"].includes(op)) value = raw.split(",").map(s => s.trim()).filter(Boolean);
+  rules.push({op, value}); $("#r_val").value = ""; renderRules();
+};
+function formSource() {
+  const src = {};
+  F.forEach(k => { const v = $("#f_" + k).value.trim(); if (v !== "") src[k] = v; });
+  const h = $("#f_headers").value.trim();
+  if (h) { try { src.headers = JSON.parse(h); } catch { throw new Error("Headers must be valid JSON"); } }
+  if (rules.length) src.rules = rules;
+  src.skip_existing = $("#f_skip_existing").checked;
+  return src;
+}
+window.editSource = name => {
+  const s = S.sources.find(x => x.src.name === name); if (!s) return;
+  const src = s.src; editingName = name;
+  F.forEach(k => $("#f_" + k).value = src[k] ?? "");
+  $("#f_type").value = src.type || "html";
+  $("#f_headers").value = src.headers ? JSON.stringify(src.headers, null, 1) : "";
+  $("#f_skip_existing").checked = src.skip_existing !== false;
+  rules = JSON.parse(JSON.stringify(src.rules || [])); renderRules(); typeVisibility();
+  $("#edTitle").textContent = "Edit source: " + name; $("#f_reset").checked = false;
+  $("#editor").scrollIntoView({behavior: "smooth", block: "start"});
+};
+function clearForm() {
+  editingName = null; F.forEach(k => $("#f_" + k).value = "");
+  $("#f_type").value = "html"; $("#f_min_interval").value = 60; $("#f_max_interval").value = 3600; $("#f_poll_fraction").value = 0.25;
+  $("#f_headers").value = ""; $("#f_skip_existing").checked = true; $("#f_reset").checked = false;
+  rules = []; renderRules(); typeVisibility(); $("#edTitle").textContent = "New source"; $("#testResult").className = "result";
+}
+$("#btnNew").onclick = () => { clearForm(); $("#editor").scrollIntoView({behavior: "smooth"}); $("#f_name").focus(); };
+$("#btnCancel").onclick = clearForm;
+$("#btnSave").onclick = () => act(async () => {
+  const src = formSource();
+  if (editingName && editingName !== src.name) await api("/api/source/remove", {name: editingName});
+  await api("/api/source", {src, reset: $("#f_reset").checked});
+  editingName = src.name; $("#edTitle").textContent = "Edit source: " + src.name;
+}, "Source saved");
+$("#btnTest").onclick = async () => {
+  const box = $("#testResult"); box.className = "result show"; box.innerHTML = '<span class="muted">Fetching…</span>';
+  try {
+    const src = formSource(); if (!src.name) src.name = "__test__";
+    const r = await api("/api/test", {src, bypass: $("#f_bypass").checked});
+    let h = `<div class="kv">
+      <div><b>Answered by</b>${viaTag(r.via)} <span class="mono">${r.status || ""}</span></div>
+      <div><b>Time</b>${r.ms} ms</div><div><b>Downloaded</b>${fmtB(r.bytes_down)} <span class="faint">(body ${fmtB(r.body_size)})</span></div>
+      <div><b>Cache fresh for</b>${fmtS(r.fresh_for)}</div>
+      <div><b>ETag</b><span class="mono">${esc(r.etag || "–")}</span></div><div><b>Last-Modified</b>${esc(r.last_modified || "–")}</div>
+      <div><b>Content-Type</b>${esc(r.content_type || "–")}</div></div>`;
+    if (r.error) h += `<p class="tag bad">${esc(r.error)}</p>`;
+    if (r.extract_error) h += `<p><span class="tag bad">Extract failed</span> ${esc(r.extract_error)}</p>`;
+    if (r.value !== undefined) {
+      h += `<p style="margin:10px 0 0"><b>Extracted value:</b> <span class="mono">${r.value === "" ? '<span class="tag warn">empty: regex/path matched nothing</span>' : esc(r.value)}</span></p>`;
+      if (r.previous_value != null) h += `<p class="muted" style="margin:4px 0 0">Saved value: <span class="mono">${esc(r.previous_value)}</span>. Would fire now: <b>${r.would_fire_vs_previous ? "yes" : "no"}</b></p>`;
+    }
+    if (r.items) h += `<p style="margin:10px 0 4px"><b>${r.items_total} items found</b> <span class="faint">(first ${r.items.length}; ✓ = passes rules)</span></p>
+      <table><tbody>${r.items.map(i => `<tr><td style="width:20px">${i.passes_rules ? "✓" : '<span class="faint">·</span>'}</td><td>${esc(i.title)}</td><td class="faint mono trunc">${esc(i.id)}</td></tr>`).join("")}</tbody></table>`;
+    if (r.body_preview) h += `<details style="margin-top:8px"><summary class="muted" style="font-size:12px">Raw body preview (first 1.5 KB)</summary><pre>${esc(r.body_preview)}</pre></details>`;
+    box.innerHTML = h; refresh();
+  } catch (e) { box.innerHTML = `<span class="tag bad">${esc(e.message)}</span>`; }
+};
+
+// ---------------- settings ----------------
+function renderSettings() {
+  const box = $("#settings");
+  if (!settingsBuilt) {
+    box.innerHTML = Object.entries(S.settings_meta).map(([k, m]) => `<div class="setting">
+      <label for="s_${k}">${k}</label><input type="number" id="n_${k}" min="${m.min}" max="${m.max}" step="${m.step}">
+      <input type="range" id="s_${k}" min="${m.min}" max="${Math.min(m.max, rangeMax(k, m))}" step="${m.step}">
+      <div class="help">${esc(m.help)}</div></div>`).join("");
+    Object.keys(S.settings_meta).forEach(k => {
+      const n = $("#n_" + k), r = $("#s_" + k);
+      const send = v => api("/api/setting", {key: k, value: v}).then(res => { n.value = res.value; r.value = res.value; toast(`${k} = ${res.value}`); }).catch(e => toast(e.message, true));
+      r.oninput = () => n.value = r.value; r.onchange = () => send(r.value); n.onchange = () => send(n.value);
+    });
+    settingsBuilt = true;
+  }
+  for (const [k, v] of Object.entries(S.settings)) {
+    const n = $("#n_" + k), r = $("#s_" + k);
+    if (document.activeElement !== n && document.activeElement !== r) { n.value = v; r.value = v; }
+  }
+}
+function rangeMax(k, m) { return {max_trust: 900, share_window: 120, heuristic_cap: 600, memory_mb: 256, backoff_base: 60, backoff_max: 3600, per_host_min_gap: 10, batch_window: 60}[k] || m.max; }
+function renderL1() {
+  const l = S.l1, pct = l.max ? Math.min(100, 100 * l.bytes / l.max) : 0;
+  $("#l1info").innerHTML = `${fmtN(l.entries)} URLs · ${fmtB(l.bytes)} of ${fmtB(l.max)}<div class="bar" style="margin-top:6px"><div style="width:${pct}%"></div></div>
+    <div style="margin-top:6px">${fmtN(S.fetch.l1_evictions)} evictions · ${fmtN(S.fetch.blob_dedup)} bodies deduped on disk · ${fmtN(S.fetch.singleflight_shared)} single-flight shares</div>`;
+}
+
+// ---------------- AI ----------------
+function renderAI() {
+  $("#ai_key_state").textContent = S.ai.has_key ? "(key set)" : "(no key: AI step passes everything through)";
+  if (aiLoaded) return;
+  $("#ai_enabled").checked = S.ai.enabled; $("#ai_filter").value = S.ai.filter_prompt || ""; $("#ai_summarize").checked = S.ai.summarize;
+  aiLoaded = true;
+}
+$("#ai_save").onclick = () => act(() => api("/api/ai", {enabled: $("#ai_enabled").checked, filter_prompt: $("#ai_filter").value,
+  summarize: $("#ai_summarize").checked, api_key: $("#ai_key").value}).then(() => $("#ai_key").value = ""), "AI settings applied");
+
+// ---------------- log ----------------
+const logRows = [];
+function logMatch(x) {
+  if (logFilter === "all") return true;
+  if (logFilter === "poll") return x.kind === "poll";
+  if (logFilter === "net") return x.kind === "poll" && /^(200|304|error|stale)/.test(x.via || "");
+  if (logFilter === "fire") return x.kind === "fire" || x.kind === "push";
+  if (logFilter === "err") return !!x.error || x.level === "error";
+}
+function logHtml(x) {
+  if (x.kind === "poll") return `<div class="ev ${x.error ? "err" : ""}"><span class="t">${clock(x.ts)}</span><span>${viaTag(x.via)}</span>
+    <span><b>${esc(x.source)}</b> <span class="faint mono">${x.status || ""} · ${x.ms}ms${x.bytes ? " · " + fmtB(x.bytes) : ""}</span>
+    ${x.parsed ? '<span class="tag">parsed</span>' : ""} ${x.changed ? '<span class="tag warn">changed</span>' : ""}
+    ${x.error ? `<span class="tag bad">${esc(x.error)}</span>` : ""}</span></div>`;
+  if (x.kind === "fire") return `<div class="ev fire"><span class="t">${clock(x.ts)}</span><span><span class="tag good">ALERT</span></span>
+    <span><b>${esc(x.source)}</b> ${esc(x.title || "")} ${x.value != null ? `<span class="mono">= ${esc(x.value)}</span>` : ""}
+    ${x.old_value != null && x.old_value !== "" ? `<span class="faint mono">(was ${esc(x.old_value)})</span>` : ""}
+    ${x.summary ? `<div class="muted">${esc(x.summary)}</div>` : ""}</span></div>`;
+  if (x.kind === "push") return `<div class="ev"><span class="t">${clock(x.ts)}</span><span><span class="tag">push</span></span>
+    <span><b>${esc(x.source)}</b> ${esc(x.title)} <span class="faint">${x.new ? "new" : "duplicate, ignored"}</span></span></div>`;
+  return `<div class="ev ${x.level === "error" ? "err" : ""}"><span class="t">${clock(x.ts)}</span><span><span class="tag">note</span></span><span class="muted">${esc(x.msg)}</span></div>`;
+}
+function renderLog(items) {
+  if (items && items.length) {
+    since = items[items.length - 1].id;
+    logRows.push(...items); if (logRows.length > 600) logRows.splice(0, logRows.length - 600);
+  } else if (items) return;
+  const el = $("#log"), stick = el.scrollTop < 10;
+  const rows = logRows.filter(logMatch).slice(-300).reverse();
+  el.innerHTML = rows.length ? rows.map(logHtml).join("") : '<div class="empty">Nothing yet. Press Start, or use Test / Poll now.</div>';
+  if (stick) el.scrollTop = 0;
+}
+$("#logTabs").onclick = e => { const b = e.target.closest("button"); if (!b) return;
+  document.querySelectorAll("#logTabs button").forEach(x => x.classList.toggle("active", x === b)); logFilter = b.dataset.f; renderLog(null); };
+
+// ---------------- cache inspector ----------------
+function renderCache() {
+  const now = S.now, tb = $("#cacheTable tbody");
+  tb.innerHTML = S.cache.length ? S.cache.map(c => {
+    const fresh = c.fresh_until - now, blocked = c.blocked_until - now;
+    return `<tr><td><div class="trunc mono" title="${esc(c.url)}">${esc(c.url)}</div>${c.in_memory ? '<span class="tag">in memory</span>' : '<span class="tag">disk only</span>'}</td>
+      <td class="mono">${c.status || "–"}</td><td class="num">${fresh > 0 ? fmtS(fresh) : '<span class="faint">stale</span>'}</td>
+      <td class="num">${fmtB(c.size)}</td>
+      <td class="mono faint" style="font-size:11px">${c.etag ? "ETag " + esc(c.etag).slice(0, 18) : ""}${c.last_modified ? "<br>LM " + esc(c.last_modified) : ""}${!c.etag && !c.last_modified ? "none" : ""}</td>
+      <td>${c.err_count ? `<span class="tag bad">${c.err_count}</span>` : "0"} ${blocked > 0 ? `<div class="faint">backoff ${fmtS(blocked)}</div>` : ""}</td></tr>`;
+  }).join("") : '<tr><td colspan="6" class="empty">Cache is empty</td></tr>';
+}
+$("#cacheDetails").ontoggle = refresh;
+
+// ---------------- header buttons + modal ----------------
+$("#btnStart").onclick = () => act(() => api("/api/start", {}), "Started");
+$("#btnStop").onclick = () => act(() => api("/api/stop", {}), "Stopped");
+$("#btnReset").onclick = () => act(() => api("/api/reset_stats", {}).then(() => { logRows.length = 0; renderLog(null); }), "Stats reset");
+$("#btnClear").onclick = () => {
+  const also = window.confirm("Clear the memory + disk cache.\n\nOK = ALSO reset every source's baseline and learned schedule\nCancel = cache only");
+  act(() => api("/api/clear_cache", {state: also}), also ? "Cache + baselines cleared" : "Cache cleared");
+};
+$("#btnExport").onclick = async () => {
+  const txt = await api("/api/export");
+  openModal("Current config (TOML): copy it or download", txt, () => {
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([txt], {type: "text/plain"}));
+    a.download = "trigger-config.toml"; a.click(); }, "Download");
+};
+$("#btnImport").onclick = () => openModal("Paste a TOML config: this replaces the running engine", "", async txt => {
+  await api("/api/import", {toml: txt}); settingsBuilt = false; aiLoaded = false; clearForm(); toast("Config imported"); refresh(); }, "Import");
+let modalCb = null;
+function openModal(title, text, cb, okLabel = "OK") {
+  $("#modalTitle").textContent = title; $("#modalText").value = text; $("#modalOk").textContent = okLabel; modalCb = cb; $("#modal").className = "modal-bg show";
+}
+$("#modalCancel").onclick = () => $("#modal").className = "modal-bg";
+$("#modalOk").onclick = async () => { try { await modalCb?.($("#modalText").value); $("#modal").className = "modal-bg"; } catch (e) { toast(e.message, true); } };
+
+clearForm(); refresh();
+window.addEventListener("resize", () => S && renderChart());
+</script>
+</body>
+</html>
