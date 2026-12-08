@@ -2,6 +2,14 @@
 
 Newest entries at the top. See HANDOFF.md for the entry format and logging rules.
 
+## 2026-12-07: Published to GitHub
+**Type:** config
+**What changed:** project pushed to https://github.com/calaxerGIT/trigger-engine (private, `main`); added `.gitignore` (databases, `.gui_token`, `*.jsonl`, `__pycache__`, `.env`)
+**Why:** version control and an easier handoff between chats
+**Methodology impact:** none. From now on, record changes as commits plus a CHANGELOG entry.
+**Results:** n/a
+**Open questions:** none
+
 ## 2026-12-07: Phone support (remote dashboard + Android)
 **Type:** code
 **What changed:**

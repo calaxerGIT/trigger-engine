@@ -28,6 +28,7 @@ A trigger system that watches the internet (web pages, RSS feeds, JSON APIs, inc
 - Language: Python 3.11+, **standard library only** (no pip installs)
 - Status: working; tested end to end against a local mock site, **not yet against real websites**
 - Built: December 2026
+- **Repository:** https://github.com/calaxerGIT/trigger-engine (private, branch `main`). In a new chat, attach this repo or the zip; commit changes there along with a CHANGELOG entry.
 
 ## Files
 
